@@ -21,10 +21,7 @@ class AwsS3V3Adapter extends FilesystemAdapter {
     /**
      * Create a new AwsS3V3FilesystemAdapter instance.
      *
-     * @param \League\Flysystem\FilesystemOperator     $driver
      * @param \League\Flysystem\AwsS3V3\AwsS3V3Adapter $adapter
-     * @param array                                    $config
-     * @param \Aws\S3\S3Client                         $client
      */
     public function __construct( FilesystemOperator $driver, FlysystemAdapter $adapter, array $config, S3Client $client ) {
         $config['directory_separator'] = '/';
@@ -38,9 +35,7 @@ class AwsS3V3Adapter extends FilesystemAdapter {
      * Get the URL for the file at the given path.
      *
      * @param string $path
-     *
      * @return string
-     *
      * @throws \RuntimeException
      */
     public function url( $path ) {
@@ -66,12 +61,19 @@ class AwsS3V3Adapter extends FilesystemAdapter {
     }
 
     /**
+     * Determine if temporary upload URLs can be generated.
+     *
+     * @return bool
+     */
+    public function providesTemporaryUploadUrls() {
+        return true;
+    }
+
+    /**
      * Get a temporary URL for the file at the given path.
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
-     * @param array              $options
-     *
      * @return string
      */
     public function temporaryUrl( $path, $expiration, array $options = [] ) {
@@ -80,9 +82,7 @@ class AwsS3V3Adapter extends FilesystemAdapter {
             'Key'    => $this->prefixer->prefixPath( $path ),
         ], $options ) );
 
-        $uri = $this->client->createPresignedRequest(
-            $command, $expiration, $options
-        )->getUri();
+        $uri = $this->client->createPresignedRequest( $command, $expiration, $options )->getUri();
 
         // If an explicit base URL has been set on the disk configuration then we will use
         // it as the base URL instead of the default path. This allows the developer to
@@ -99,8 +99,6 @@ class AwsS3V3Adapter extends FilesystemAdapter {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
-     * @param array              $options
-     *
      * @return array
      */
     public function temporaryUploadUrl( $path, $expiration, array $options = [] ) {
@@ -109,9 +107,7 @@ class AwsS3V3Adapter extends FilesystemAdapter {
             'Key'    => $this->prefixer->prefixPath( $path ),
         ], $options ) );
 
-        $signedRequest = $this->client->createPresignedRequest(
-            $command, $expiration, $options
-        );
+        $signedRequest = $this->client->createPresignedRequest( $command, $expiration, $options );
 
         $uri = $signedRequest->getUri();
 
@@ -136,4 +132,5 @@ class AwsS3V3Adapter extends FilesystemAdapter {
     public function getClient() {
         return $this->client;
     }
+
 }

@@ -5,23 +5,21 @@ namespace Hybrid\Filesystem\Facades;
 use Hybrid\Core\Facades\Facade;
 
 /**
- * @see \Hybrid\Filesystem\FilesystemManager
- * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
- *
- * @method static \Hybrid\Contracts\Filesystem\Filesystem drive(string|null $name = null)
- * @method static \Hybrid\Contracts\Filesystem\Filesystem disk(string|null $name = null)
+ * @method static \Hybrid\Contracts\Filesystem\Filesystem drive(\UnitEnum|string|null $name = null)
+ * @method static \Hybrid\Contracts\Filesystem\Filesystem disk(\UnitEnum|string|null $name = null)
  * @method static \Hybrid\Contracts\Filesystem\Cloud cloud()
  * @method static \Hybrid\Contracts\Filesystem\Filesystem build(string|array $config)
  * @method static \Hybrid\Contracts\Filesystem\Filesystem createLocalDriver(array $config)
  * @method static \Hybrid\Contracts\Filesystem\Filesystem createFtpDriver(array $config)
  * @method static \Hybrid\Contracts\Filesystem\Filesystem createSftpDriver(array $config)
  * @method static \Hybrid\Contracts\Filesystem\Cloud createS3Driver(array $config)
+ * @method static \Hybrid\Contracts\Filesystem\Filesystem createReadThroughDriver(array $config, string $name = 'read-through')
  * @method static \Hybrid\Contracts\Filesystem\Filesystem createScopedDriver(array $config)
- * @method static \Hybrid\Filesystem\FilesystemManager set(string $name, mixed $disk)
+ * @method static \Hybrid\Filesystem\FilesystemManager set(\UnitEnum|string $name, mixed $disk)
  * @method static string getDefaultDriver()
  * @method static string getDefaultCloudDriver()
- * @method static \Hybrid\Filesystem\FilesystemManager forgetDisk(array|string $disk)
- * @method static void purge(string|null $name = null)
+ * @method static \Hybrid\Filesystem\FilesystemManager forgetDisk(array|\UnitEnum|string $disk)
+ * @method static void purge(\UnitEnum|string|null $name = null)
  * @method static \Hybrid\Filesystem\FilesystemManager extend(string $driver, \Closure $callback)
  * @method static \Hybrid\Filesystem\FilesystemManager setApplication(\Hybrid\Contracts\Core\Application $app)
  * @method static string path(string $path)
@@ -47,6 +45,11 @@ use Hybrid\Core\Facades\Facade;
  * @method static array allDirectories(string|null $directory = null)
  * @method static bool makeDirectory(string $path)
  * @method static bool deleteDirectory(string $directory)
+ * @method static \Hybrid\Filesystem\FilesystemAdapter assertExists(string|array $path, string|null $content = null)
+ * @method static \Hybrid\Filesystem\FilesystemAdapter assertCount(string $path, int $count, bool $recursive = false)
+ * @method static \Hybrid\Filesystem\FilesystemAdapter assertMissing(string|array $path)
+ * @method static \Hybrid\Filesystem\FilesystemAdapter assertDirectoryEmpty(string $path)
+ * @method static \Hybrid\Filesystem\FilesystemAdapter assertEmpty()
  * @method static bool missing(string $path)
  * @method static bool fileExists(string $path)
  * @method static bool fileMissing(string $path)
@@ -56,6 +59,8 @@ use Hybrid\Core\Facades\Facade;
  * @method static \Symfony\Component\HttpFoundation\StreamedResponse response(string $path, string|null $name = null, array $headers = [], string|null $disposition = 'inline')
  * @method static \Symfony\Component\HttpFoundation\StreamedResponse serve(\Hybrid\Http\Request $request, string $path, string|null $name = null, array $headers = [])
  * @method static \Symfony\Component\HttpFoundation\StreamedResponse download(string $path, string|null $name = null, array $headers = [])
+ * @method static bool copyToDisk(\UnitEnum|string|\Hybrid\Contracts\Filesystem\Filesystem $disk, string $from, string|null $to = null, mixed $options = [])
+ * @method static bool moveToDisk(\UnitEnum|string|\Hybrid\Contracts\Filesystem\Filesystem $disk, string $from, string|null $to = null, mixed $options = [])
  * @method static string|false checksum(string $path, array $options = [])
  * @method static string|false mimeType(string $path)
  * @method static string url(string $path)
@@ -84,6 +89,7 @@ use Hybrid\Core\Facades\Facade;
  * @method static void createDirectory(string $location, array $config = [])
  */
 class Storage extends Facade {
+
     /**
      * Get the registered name of the component.
      *
@@ -92,4 +98,5 @@ class Storage extends Facade {
     protected static function getFacadeAccessor() {
         return 'filesystem';
     }
+
 }
