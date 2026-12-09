@@ -21,6 +21,21 @@ You can see the changes made via the [commit log](https://github.com/themehybrid
 
 ### Added
 
+- Links to a file that expire. `Hybrid\Filesystem\WordPress\SignedUrl::make( $disk, $path, $expires )`
+  returns a REST URL signed with HMAC-SHA256 and WordPress's auth salt.
+  `$expires` is an absolute Unix timestamp, such as `time() + HOUR_IN_SECONDS`.
+  `SignedUrl::verify()` checks a link.
+  Create `new Hybrid\Filesystem\WordPress\FileRoute( $app['filesystem'] )` and
+  call its `register()` on `rest_api_init`. It serves the file at
+  `hybrid/v1/files/<disk>` (the scoped prefix in a scoped copy) with its MIME
+  type, always as a download (`Content-Disposition: attachment`), so an uploaded
+  HTML or SVG file cannot run script on the site. The signature covers the
+  route namespace, so a link made by one copy of Hybrid is refused by another
+  copy on the same site. An expired or changed link
+  gets a 403. A missing file, an unknown disk or a path that leaves the disk
+  gets a 404. A HEAD request gets the headers and the file size without the
+  file being read. The route reads the whole file
+  into memory, so use it for documents, not large media.
 - add a `read-through` disk driver (`ReadThroughFilesystem`,
   `ReadThroughFilesystemAdapter`)
 - local disks accept `lazy_root_creation`; FTP and SFTP disks accept
