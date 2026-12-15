@@ -19,6 +19,32 @@ You can see the changes made via the [commit log](https://github.com/themehybrid
   - **Why:** Laravel 13 binds custom driver closures to the manager so they can
     call its protected methods.
 
+- **`Cloud`, `FileNotFoundException` and `LockTimeoutException` move to
+  `Hybrid\Filesystem\Contracts`.**
+  - **You'll notice:** `Interface "Hybrid\Contracts\Filesystem\Cloud" not found`
+    or `Class "Hybrid\Contracts\Filesystem\FileNotFoundException" not found`
+    once `hybrid-contracts` 3.0 is installed. The old names were in
+    `hybrid-contracts` 2.x. 3.0 drops them with no alias.
+    `Hybrid\Contracts\Filesystem\Factory` and
+    `Hybrid\Contracts\Filesystem\Filesystem` do not move, and `Cloud` still
+    extends `Hybrid\Contracts\Filesystem\Filesystem`.
+  - **Fix:** change the import from `Hybrid\Contracts\Filesystem\{name}` to
+    `Hybrid\Filesystem\Contracts\{name}`. The class bodies are unchanged.
+  - **Why:** `hybrid-contracts` now holds only the contracts Hybrid Core needs
+    to boot. A package's own contracts ship with it.
+
+  Before:
+
+  ```php
+  use Hybrid\Contracts\Filesystem\FileNotFoundException;
+  ```
+
+  After:
+
+  ```php
+  use Hybrid\Filesystem\Contracts\FileNotFoundException;
+  ```
+
 ### Added
 
 - Links to a file that expire. `Hybrid\Filesystem\WordPress\SignedUrl::make( $disk, $path, $expires )`

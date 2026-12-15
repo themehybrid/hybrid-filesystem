@@ -88,7 +88,7 @@ class FilesystemManager implements FactoryContract {
     /**
      * Get a default cloud filesystem instance.
      *
-     * @return \Hybrid\Contracts\Filesystem\Cloud
+     * @return \Hybrid\Filesystem\Contracts\Cloud
      */
     public function cloud() {
         $name = $this->getDefaultCloudDriver();
@@ -231,7 +231,7 @@ class FilesystemManager implements FactoryContract {
     /**
      * Create an instance of the Amazon S3 driver.
      *
-     * @return \Hybrid\Contracts\Filesystem\Cloud
+     * @return \Hybrid\Filesystem\Contracts\Cloud
      */
     public function createS3Driver( array $config ) {
         $s3Config = $this->formatS3Config( $config );

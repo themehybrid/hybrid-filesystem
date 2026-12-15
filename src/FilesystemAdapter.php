@@ -5,7 +5,7 @@ namespace Hybrid\Filesystem;
 use Closure;
 use Hybrid\Container\Container;
 use Hybrid\Contracts\Debug\ExceptionHandler;
-use Hybrid\Contracts\Filesystem\Cloud as CloudFilesystemContract;
+use Hybrid\Filesystem\Contracts\Cloud as CloudFilesystemContract;
 use Hybrid\Contracts\Filesystem\Factory as FilesystemFactory;
 use Hybrid\Contracts\Filesystem\Filesystem as FilesystemContract;
 use Hybrid\Http\File;

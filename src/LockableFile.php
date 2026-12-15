@@ -2,7 +2,7 @@
 
 namespace Hybrid\Filesystem;
 
-use Hybrid\Contracts\Filesystem\LockTimeoutException;
+use Hybrid\Filesystem\Contracts\LockTimeoutException;
 
 class LockableFile {
     /**
@@ -123,7 +123,7 @@ class LockableFile {
      *
      * @return $this
      *
-     * @throws \Hybrid\Contracts\Filesystem\LockTimeoutException
+     * @throws \Hybrid\Filesystem\Contracts\LockTimeoutException
      */
     public function getSharedLock( $block = false ) {
         if ( ! flock( $this->handle, LOCK_SH | ( $block ? 0 : LOCK_NB ) ) ) {
@@ -142,7 +142,7 @@ class LockableFile {
      *
      * @return $this
      *
-     * @throws \Hybrid\Contracts\Filesystem\LockTimeoutException
+     * @throws \Hybrid\Filesystem\Contracts\LockTimeoutException
      */
     public function getExclusiveLock( $block = false ) {
         if ( ! flock( $this->handle, LOCK_EX | ( $block ? 0 : LOCK_NB ) ) ) {

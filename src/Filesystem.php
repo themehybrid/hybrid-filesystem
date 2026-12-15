@@ -47,14 +47,14 @@ class Filesystem {
      * @param string $path
      * @param bool   $lock
      * @return string
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function get( $path, $lock = false ) {
         if ( $this->isFile( $path ) ) {
             return $lock ? $this->sharedGet( $path ) : file_get_contents( $path );
         }
 
-        throw new \Hybrid\Contracts\Filesystem\FileNotFoundException( "File does not exist at path {$path}." );
+        throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
     }
 
     /**
@@ -64,7 +64,7 @@ class Filesystem {
      * @param int    $flags
      * @param bool   $lock
      * @return array
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function json( $path, $flags = 0, $lock = false ) {
         return json_decode( $this->get( $path, $lock ), true, 512, $flags );
@@ -103,7 +103,7 @@ class Filesystem {
      *
      * @param string $path
      * @return mixed
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function getRequire( $path, array $data = [] ) {
         if ( $this->isFile( $path ) ) {
@@ -117,7 +117,7 @@ class Filesystem {
             } )();
         }
 
-        throw new \Hybrid\Contracts\Filesystem\FileNotFoundException( "File does not exist at path {$path}." );
+        throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
     }
 
     /**
@@ -125,7 +125,7 @@ class Filesystem {
      *
      * @param string $path
      * @return mixed
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function requireOnce( $path, array $data = [] ) {
         if ( $this->isFile( $path ) ) {
@@ -139,7 +139,7 @@ class Filesystem {
             } )();
         }
 
-        throw new \Hybrid\Contracts\Filesystem\FileNotFoundException( "File does not exist at path {$path}." );
+        throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
     }
 
     /**
@@ -147,11 +147,11 @@ class Filesystem {
      *
      * @param string $path
      * @return \Hybrid\Tools\LazyCollection
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function lines( $path ) {
         if ( ! $this->isFile( $path ) ) {
-            throw new \Hybrid\Contracts\Filesystem\FileNotFoundException( "File does not exist at path {$path}." );
+            throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
         }
 
         return new LazyCollection( static function () use ( $path ) {
