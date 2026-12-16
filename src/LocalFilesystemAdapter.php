@@ -4,7 +4,6 @@ namespace Hybrid\Filesystem;
 
 use Closure;
 use Hybrid\Tools\Traits\Conditionable;
-use RuntimeException;
 
 class LocalFilesystemAdapter extends FilesystemAdapter {
 
@@ -27,7 +26,7 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
     /**
      * The Closure that should be used to resolve the URL generator.
      *
-     * @var \Closure
+     * @var \Closure|null
      */
     protected $urlGeneratorResolver;
 
@@ -58,9 +57,10 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
-     * @param array              $options
      *
      * @return string
+     *
+     * @throws \RuntimeException
      */
     public function temporaryUrl( $path, $expiration, array $options = [] ) {
         if ( $this->temporaryUrlCallback ) {
@@ -70,7 +70,7 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
         }
 
         if ( ! $this->providesTemporaryUrls() ) {
-            throw new RuntimeException( 'This driver does not support creating temporary URLs.' );
+            throw new \RuntimeException( 'This driver does not support creating temporary URLs.' );
         }
 
         $url = call_user_func( $this->urlGeneratorResolver );
@@ -88,9 +88,10 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
-     * @param array              $options
      *
      * @return array
+     *
+     * @throws \RuntimeException
      */
     public function temporaryUploadUrl( $path, $expiration, array $options = [] ) {
         if ( $this->temporaryUploadUrlCallback ) {
@@ -100,7 +101,7 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
         }
 
         if ( ! $this->providesTemporaryUploadUrls() ) {
-            throw new RuntimeException( 'This driver does not support creating temporary upload URLs.' );
+            throw new \RuntimeException( 'This driver does not support creating temporary upload URLs.' );
         }
 
         $url = call_user_func( $this->urlGeneratorResolver );
@@ -122,8 +123,6 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
     /**
      * Specify the name of the disk the adapter is managing.
      *
-     * @param string $disk
-     *
      * @return $this
      */
     public function diskName( string $disk ) {
@@ -135,9 +134,6 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
     /**
      * Indicate that signed URLs should serve the corresponding files.
      *
-     * @param bool          $serve
-     * @param \Closure|null $urlGeneratorResolver
-     *
      * @return $this
      */
     public function shouldServeSignedUrls( bool $serve = true, ?Closure $urlGeneratorResolver = null ) {
@@ -146,4 +142,5 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
 
         return $this;
     }
+
 }

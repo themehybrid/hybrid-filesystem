@@ -2,13 +2,11 @@
 
 namespace Hybrid\Filesystem;
 
-use ErrorException;
 use FilesystemIterator;
-use Hybrid\Contracts\Filesystem\FileNotFoundException;
 use Hybrid\Tools\LazyCollection;
 use Hybrid\Tools\Traits\Conditionable;
 use Hybrid\Tools\Traits\Macroable;
-use RuntimeException;
+use Phar;
 use SplFileObject;
 use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 use Symfony\Component\Finder\Finder;
@@ -27,6 +25,10 @@ class Filesystem {
      * @return bool
      */
     public function exists( $path ) {
+        if ( $this->hasDangerousStreamWrapper( $path ) ) {
+            return false;
+        }
+
         return file_exists( $path );
     }
 
@@ -49,14 +51,14 @@ class Filesystem {
      *
      * @return string
      *
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function get( $path, $lock = false ) {
         if ( $this->isFile( $path ) ) {
             return $lock ? $this->sharedGet( $path ) : file_get_contents( $path );
         }
 
-        throw new FileNotFoundException( "File does not exist at path {$path}." );
+        throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
     }
 
     /**
@@ -68,7 +70,7 @@ class Filesystem {
      *
      * @return array
      *
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function json( $path, $flags = 0, $lock = false ) {
         return json_decode( $this->get( $path, $lock ), true, 512, $flags );
@@ -107,11 +109,10 @@ class Filesystem {
      * Get the returned value of a file.
      *
      * @param string $path
-     * @param array  $data
      *
      * @return mixed
      *
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function getRequire( $path, array $data = [] ) {
         if ( $this->isFile( $path ) ) {
@@ -125,18 +126,17 @@ class Filesystem {
             } )();
         }
 
-        throw new FileNotFoundException( "File does not exist at path {$path}." );
+        throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
     }
 
     /**
      * Require the given file once.
      *
      * @param string $path
-     * @param array  $data
      *
      * @return mixed
      *
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function requireOnce( $path, array $data = [] ) {
         if ( $this->isFile( $path ) ) {
@@ -150,7 +150,7 @@ class Filesystem {
             } )();
         }
 
-        throw new FileNotFoundException( "File does not exist at path {$path}." );
+        throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
     }
 
     /**
@@ -160,16 +160,14 @@ class Filesystem {
      *
      * @return \Hybrid\Tools\LazyCollection
      *
-     * @throws \Hybrid\Contracts\Filesystem\FileNotFoundException
+     * @throws \Hybrid\Filesystem\Contracts\FileNotFoundException
      */
     public function lines( $path ) {
         if ( ! $this->isFile( $path ) ) {
-            throw new FileNotFoundException(
-                "File does not exist at path {$path}."
-            );
+            throw new \Hybrid\Filesystem\Contracts\FileNotFoundException( "File does not exist at path {$path}." );
         }
 
-        return new LazyCollection( function () use ( $path ) {
+        return new LazyCollection( static function () use ( $path ) {
             $file = new SplFileObject( $path );
 
             $file->setFlags( SplFileObject::DROP_NEW_LINE );
@@ -311,7 +309,7 @@ class Filesystem {
                 } else {
                     $success = false;
                 }
-            } catch ( ErrorException ) {
+            } catch ( \ErrorException ) {
                 $success = false;
             }
         }
@@ -375,12 +373,12 @@ class Filesystem {
      */
     public function relativeLink( $target, $link ) {
         if ( ! class_exists( SymfonyFilesystem::class ) ) {
-            throw new RuntimeException(
+            throw new \RuntimeException(
                 'To enable support for relative links, please install the symfony/filesystem package.'
             );
         }
 
-        $relativeTarget = ( new SymfonyFilesystem )->makePathRelative( $target, dirname( $link ) );
+        $relativeTarget = ( new SymfonyFilesystem() )->makePathRelative( $target, dirname( $link ) );
 
         $this->link( $this->isFile( $target ) ? rtrim( $relativeTarget, '/' ) : $relativeTarget, $link );
     }
@@ -440,12 +438,12 @@ class Filesystem {
      */
     public function guessExtension( $path ) {
         if ( ! class_exists( MimeTypes::class ) ) {
-            throw new RuntimeException(
+            throw new \RuntimeException(
                 'To enable support for guessing extensions, please install the symfony/mime package.'
             );
         }
 
-        return ( new MimeTypes )->getExtensions( $this->mimeType( $path ) )[0] ?? null;
+        return ( new MimeTypes() )->getExtensions( $this->mimeType( $path ) )[0] ?? null;
     }
 
     /**
@@ -559,7 +557,30 @@ class Filesystem {
      * @return bool
      */
     public function isFile( $file ) {
+        if ( $this->hasDangerousStreamWrapper( $file ) ) {
+            return false;
+        }
+
         return is_file( $file );
+    }
+
+    /**
+     * Determine if the given path uses a stream wrapper that could trigger PHP object deserialization.
+     *
+     * @param string $path
+     *
+     * @return bool
+     */
+    protected function hasDangerousStreamWrapper( $path ) {
+        $path = (string) $path;
+
+        if ( ! str_starts_with( strtolower( $path ), 'phar://' ) ) {
+            return false;
+        }
+
+        $running = class_exists( Phar::class, false ) ? str_replace( '\\', '/', Phar::running() ) : '';
+
+        return $running === '' || ! str_starts_with( str_replace( '\\', '/', $path ), $running . '/' );
     }
 
     /**
@@ -580,7 +601,7 @@ class Filesystem {
      * @param string $directory
      * @param bool   $hidden
      *
-     * @return \Symfony\Component\Finder\SplFileInfo[]
+     * @return array<\Symfony\Component\Finder\SplFileInfo>
      */
     public function files( $directory, $hidden = false, array|string|int $depth = 0 ) {
         return iterator_to_array(
@@ -595,7 +616,7 @@ class Filesystem {
      * @param string $directory
      * @param bool   $hidden
      *
-     * @return \Symfony\Component\Finder\SplFileInfo[]
+     * @return array<\Symfony\Component\Finder\SplFileInfo>
      */
     public function allFiles( $directory, $hidden = false ) {
         return $this->files( $directory, $hidden, [] );
@@ -796,4 +817,5 @@ class Filesystem {
     public function cleanDirectory( $directory ) {
         return $this->deleteDirectory( $directory, true );
     }
+
 }

@@ -5,8 +5,9 @@ namespace Hybrid\Filesystem;
 use Closure;
 use Hybrid\Container\Container;
 use Hybrid\Contracts\Debug\ExceptionHandler;
-use Hybrid\Contracts\Filesystem\Cloud as CloudFilesystemContract;
+use Hybrid\Contracts\Filesystem\Factory as FilesystemFactory;
 use Hybrid\Contracts\Filesystem\Filesystem as FilesystemContract;
+use Hybrid\Filesystem\Contracts\Cloud as CloudFilesystemContract;
 use Hybrid\Http\File;
 use Hybrid\Http\Request;
 use Hybrid\Http\UploadedFile;
@@ -14,7 +15,6 @@ use Hybrid\Tools\Arr;
 use Hybrid\Tools\Str;
 use Hybrid\Tools\Traits\Conditionable;
 use Hybrid\Tools\Traits\Macroable;
-use InvalidArgumentException;
 use League\Flysystem\FilesystemAdapter as FlysystemAdapter;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\Ftp\FtpAdapter;
@@ -33,11 +33,10 @@ use League\Flysystem\UnableToRetrieveMetadata;
 use League\Flysystem\UnableToSetVisibility;
 use League\Flysystem\UnableToWriteFile;
 use League\Flysystem\Visibility;
+use League\Flysystem\WhitespacePathNormalizer;
 use PHPUnit\Framework\Assert as PHPUnit;
 use Psr\Http\Message\StreamInterface;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use function Hybrid\Tools\throw_if;
 
 /**
  * @mixin \League\Flysystem\FilesystemOperator
@@ -100,10 +99,6 @@ class FilesystemAdapter implements CloudFilesystemContract {
 
     /**
      * Create a new filesystem adapter instance.
-     *
-     * @param \League\Flysystem\FilesystemOperator $driver
-     * @param \League\Flysystem\FilesystemAdapter  $adapter
-     * @param array                                $config
      */
     public function __construct( FilesystemOperator $driver, FlysystemAdapter $adapter, array $config = [] ) {
         $this->driver  = $driver;
@@ -164,9 +159,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
 
         $actual = count( $this->files( $path, $recursive ) );
 
-        PHPUnit::assertEquals(
-            $count, $actual, "Expected [{$count}] files at [{$path}], but found [{$actual}]."
-        );
+        PHPUnit::assertEquals( $count, $actual, "Expected [{$count}] files at [{$path}], but found [{$actual}]." );
 
         return $this;
     }
@@ -203,6 +196,17 @@ class FilesystemAdapter implements CloudFilesystemContract {
         PHPUnit::assertEmpty(
             $this->allFiles( $path ), "Directory [{$path}] is not empty."
         );
+
+        return $this;
+    }
+
+    /**
+     * Assert that the disk contains no files.
+     *
+     * @return $this
+     */
+    public function assertEmpty() {
+        PHPUnit::assertEmpty( $this->allFiles(), 'Disk is not empty.' );
 
         return $this;
     }
@@ -281,7 +285,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @return string
      */
     public function path( $path ) {
-        return $this->prefixer->prefixPath( $path );
+        return $this->prefixer->prefixPath( ( new WhitespacePathNormalizer() )->normalizePath( $path ) );
     }
 
     /**
@@ -295,7 +299,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             return $this->driver->read( $path );
         } catch ( UnableToReadFile $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
         }
@@ -320,15 +326,14 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string      $path
      * @param string|null $name
-     * @param array       $headers
      * @param string|null $disposition
      *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
      *
-     * @throws UnableToRetrieveMetadata
+     * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function response( $path, $name = null, array $headers = [], $disposition = 'inline' ) {
-        $response = new StreamedResponse;
+        $response = new StreamedResponse();
 
         $headers['Content-Type']   ??= $this->mimeType( $path );
         $headers['Content-Length'] ??= $this->size( $path );
@@ -357,14 +362,12 @@ class FilesystemAdapter implements CloudFilesystemContract {
     /**
      * Create a streamed download response for a given file.
      *
-     * @param \Hybrid\Http\Request $request
-     * @param string               $path
-     * @param string|null          $name
-     * @param array                $headers
+     * @param string      $path
+     * @param string|null $name
      *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
      *
-     * @throws UnableToRetrieveMetadata
+     * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function serve( Request $request, $path, $name = null, array $headers = [] ) {
         return isset( $this->serveCallback )
@@ -377,11 +380,10 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string      $path
      * @param string|null $name
-     * @param array       $headers
      *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
      *
-     * @throws UnableToRetrieveMetadata
+     * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function download( $path, $name = null, array $headers = [] ) {
         return $this->response( $path, $name, $headers, 'attachment' );
@@ -395,7 +397,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @return string
      */
     protected function fallbackName( $name ) {
-        return str_replace( '%', '', Str::ascii( $name ) );
+        $fallback = str_replace( '%', '', Str::ascii( $name ) );
+
+        return $fallback !== '' ? $fallback : str_repeat( '_', mb_strlen( $name ) );
     }
 
     /**
@@ -415,8 +419,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
         // If the given contents is actually a file or uploaded file instance than we will
         // automatically store the file using a stream. This provides a convenient path
         // for the developer to store streams without managing them manually in code.
-        if ( $contents instanceof File ||
-            $contents instanceof UploadedFile ) {
+        if ( $contents instanceof File || $contents instanceof UploadedFile ) {
             return $this->putFile( $path, $contents, $options );
         }
 
@@ -431,7 +434,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
                 ? $this->driver->writeStream( $path, $contents, $options )
                 : $this->driver->write( $path, $contents, $options );
         } catch ( UnableToWriteFile | UnableToSetVisibility $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -499,7 +504,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @return string
      */
     public function getVisibility( $path ) {
-        if ( $this->driver->visibility( $path ) == Visibility::PUBLIC ) {
+        if ( $this->driver->visibility( $path ) === Visibility::PUBLIC ) {
             return FilesystemContract::VISIBILITY_PUBLIC;
         }
 
@@ -518,7 +523,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             $this->driver->setVisibility( $path, $this->parseVisibility( $visibility ) );
         } catch ( UnableToSetVisibility $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -578,7 +585,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
             try {
                 $this->driver->delete( $path );
             } catch ( UnableToDeleteFile $e ) {
-                throw_if( $this->throwsExceptions(), $e );
+                if ( $this->throwsExceptions() ) {
+                    throw $e;
+                }
 
                 // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -601,7 +610,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             $this->driver->copy( $from, $to );
         } catch ( UnableToCopyFile $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -623,7 +634,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             $this->driver->move( $from, $to );
         } catch ( UnableToMoveFile $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -631,6 +644,58 @@ class FilesystemAdapter implements CloudFilesystemContract {
         }
 
         return true;
+    }
+
+    /**
+     * Copy a file to another disk.
+     *
+     * @param \UnitEnum|string|\Hybrid\Contracts\Filesystem\Filesystem $disk
+     * @param string                                                   $from
+     * @param string|null                                              $to
+     * @param mixed                                                    $options
+     *
+     * @return bool
+     */
+    public function copyToDisk( $disk, $from, $to = null, $options = [] ) {
+        $options = is_string( $options )
+            ? [ 'visibility' => $options ]
+            : (array) $options;
+
+        $destination = $disk instanceof FilesystemContract
+            ? $disk
+            : Container::getInstance()->make( FilesystemFactory::class )->disk( $disk );
+
+        if ( $destination === $this && ( $to ?? $from ) === $from ) {
+            throw new \InvalidArgumentException( 'Cannot copy a file to the same disk and path.' );
+        }
+
+        $stream = $this->readStream( $from );
+
+        if ( ! is_resource( $stream ) ) {
+            return false;
+        }
+
+        try {
+            return $destination->writeStream( $to ?? $from, $stream, $options );
+        } finally {
+            if ( is_resource( $stream ) ) {
+                fclose( $stream );
+            }
+        }
+    }
+
+    /**
+     * Move a file to another disk.
+     *
+     * @param \UnitEnum|string|\Hybrid\Contracts\Filesystem\Filesystem $disk
+     * @param string                                                   $from
+     * @param string|null                                              $to
+     * @param mixed                                                    $options
+     *
+     * @return bool
+     */
+    public function moveToDisk( $disk, $from, $to = null, $options = [] ) {
+        return $this->copyToDisk( $disk, $from, $to, $options ) && $this->delete( $from );
     }
 
     /**
@@ -655,7 +720,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             return $this->driver->checksum( $path, $options );
         } catch ( UnableToProvideChecksum $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -670,13 +737,15 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @return string|false
      *
-     * @throws UnableToRetrieveMetadata
+     * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function mimeType( $path ) {
         try {
             return $this->driver->mimeType( $path );
         } catch ( UnableToRetrieveMetadata $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
         }
@@ -702,7 +771,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             return $this->driver->readStream( $path );
         } catch ( UnableToReadFile $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
         }
@@ -715,7 +786,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             $this->driver->writeStream( $path, $resource, $options );
         } catch ( UnableToWriteFile | UnableToSetVisibility $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -743,15 +816,21 @@ class FilesystemAdapter implements CloudFilesystemContract {
 
         if ( method_exists( $adapter, 'getUrl' ) ) {
             return $adapter->getUrl( $path );
-        } elseif ( method_exists( $this->driver, 'getUrl' ) ) {
-            return $this->driver->getUrl( $path );
-        } elseif ( $adapter instanceof FtpAdapter || $adapter instanceof SftpAdapter ) {
-            return $this->getFtpUrl( $path );
-        } elseif ( $adapter instanceof LocalAdapter ) {
-            return $this->getLocalUrl( $path );
-        } else {
-            throw new RuntimeException( 'This driver does not support retrieving URLs.' );
         }
+
+        if ( method_exists( $this->driver, 'getUrl' ) ) {
+            return $this->driver->getUrl( $path );
+        }
+
+        if ( $adapter instanceof FtpAdapter || $adapter instanceof SftpAdapter ) {
+            return $this->getFtpUrl( $path );
+        }
+
+        if ( $adapter instanceof LocalAdapter ) {
+            return $this->getLocalUrl( $path );
+        }
+
+        throw new \RuntimeException( 'This driver does not support retrieving URLs.' );
     }
 
     /**
@@ -817,7 +896,6 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
-     * @param array              $options
      *
      * @return string
      *
@@ -834,7 +912,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
             );
         }
 
-        throw new RuntimeException( 'This driver does not support creating temporary URLs.' );
+        throw new \RuntimeException( 'This driver does not support creating temporary URLs.' );
     }
 
     /**
@@ -842,7 +920,6 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
-     * @param array              $options
      *
      * @return array
      *
@@ -859,7 +936,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
             );
         }
 
-        throw new RuntimeException( 'This driver does not support creating temporary upload URLs.' );
+        throw new \RuntimeException( 'This driver does not support creating temporary upload URLs.' );
     }
 
     /**
@@ -897,17 +974,13 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param string|null $directory
      * @param bool        $recursive
      *
-     * @return array
+     * @return array<string>
      */
     public function files( $directory = null, $recursive = false ) {
         return $this->driver->listContents( $directory ?? '', $recursive )
-            ->filter( function ( StorageAttributes $attributes ) {
-                return $attributes->isFile();
-            } )
+            ->filter( static fn( StorageAttributes $attributes ) => $attributes->isFile() )
             ->sortByPath()
-            ->map( function ( StorageAttributes $attributes ) {
-                return $attributes->path();
-            } )
+            ->map( static fn( StorageAttributes $attributes ) => $attributes->path() )
             ->toArray();
     }
 
@@ -916,7 +989,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string|null $directory
      *
-     * @return array
+     * @return array<string>
      */
     public function allFiles( $directory = null ) {
         return $this->files( $directory, true );
@@ -928,16 +1001,12 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param string|null $directory
      * @param bool        $recursive
      *
-     * @return array
+     * @return array<string>
      */
     public function directories( $directory = null, $recursive = false ) {
         return $this->driver->listContents( $directory ?? '', $recursive )
-            ->filter( function ( StorageAttributes $attributes ) {
-                return $attributes->isDir();
-            } )
-            ->map( function ( StorageAttributes $attributes ) {
-                return $attributes->path();
-            } )
+            ->filter( static fn( StorageAttributes $attributes ) => $attributes->isDir() )
+            ->map( static fn( StorageAttributes $attributes ) => $attributes->path() )
             ->toArray();
     }
 
@@ -946,7 +1015,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string|null $directory
      *
-     * @return array
+     * @return array<string>
      */
     public function allDirectories( $directory = null ) {
         return $this->directories( $directory, true );
@@ -963,7 +1032,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             $this->driver->createDirectory( $path );
         } catch ( UnableToCreateDirectory | UnableToSetVisibility $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -984,7 +1055,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
         try {
             $this->driver->deleteDirectory( $directory );
         } catch ( UnableToDeleteDirectory $e ) {
-            throw_if( $this->throwsExceptions(), $e );
+            if ( $this->throwsExceptions() ) {
+                throw $e;
+            }
 
             // $this->report($e); // @todo Not to be used until we have report and exception handling implemented.
 
@@ -1038,14 +1111,12 @@ class FilesystemAdapter implements CloudFilesystemContract {
         return match ( $visibility ) {
             FilesystemContract::VISIBILITY_PUBLIC => Visibility::PUBLIC,
             FilesystemContract::VISIBILITY_PRIVATE => Visibility::PRIVATE,
-            default => throw new InvalidArgumentException( "Unknown visibility: {$visibility}." ),
+            default => throw new \InvalidArgumentException( "Unknown visibility: {$visibility}." ),
         };
     }
 
     /**
      * Define a custom callback that generates file download responses.
-     *
-     * @param \Closure $callback
      *
      * @return void
      */
@@ -1056,8 +1127,6 @@ class FilesystemAdapter implements CloudFilesystemContract {
     /**
      * Define a custom temporary URL builder callback.
      *
-     * @param \Closure $callback
-     *
      * @return void
      */
     public function buildTemporaryUrlsUsing( Closure $callback ) {
@@ -1066,8 +1135,6 @@ class FilesystemAdapter implements CloudFilesystemContract {
 
     /**
      * Define a custom temporary upload URL builder callback.
-     *
-     * @param \Closure $callback
      *
      * @return void
      */
@@ -1121,4 +1188,5 @@ class FilesystemAdapter implements CloudFilesystemContract {
 
         return $this->driver->{$method}( ...$parameters );
     }
+
 }
