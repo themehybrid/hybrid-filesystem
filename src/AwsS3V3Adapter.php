@@ -35,7 +35,9 @@ class AwsS3V3Adapter extends FilesystemAdapter {
      * Get the URL for the file at the given path.
      *
      * @param string $path
+     *
      * @return string
+     *
      * @throws \RuntimeException
      */
     public function url( $path ) {
@@ -74,6 +76,7 @@ class AwsS3V3Adapter extends FilesystemAdapter {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
+     *
      * @return string
      */
     public function temporaryUrl( $path, $expiration, array $options = [] ) {
@@ -99,6 +102,7 @@ class AwsS3V3Adapter extends FilesystemAdapter {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
+     *
      * @return array
      */
     public function temporaryUploadUrl( $path, $expiration, array $options = [] ) {

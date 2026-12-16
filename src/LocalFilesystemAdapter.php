@@ -57,7 +57,9 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
+     *
      * @return string
+     *
      * @throws \RuntimeException
      */
     public function temporaryUrl( $path, $expiration, array $options = [] ) {
@@ -86,7 +88,9 @@ class LocalFilesystemAdapter extends FilesystemAdapter {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
+     *
      * @return array
+     *
      * @throws \RuntimeException
      */
     public function temporaryUploadUrl( $path, $expiration, array $options = [] ) {

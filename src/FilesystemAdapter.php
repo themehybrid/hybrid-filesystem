@@ -5,9 +5,9 @@ namespace Hybrid\Filesystem;
 use Closure;
 use Hybrid\Container\Container;
 use Hybrid\Contracts\Debug\ExceptionHandler;
-use Hybrid\Filesystem\Contracts\Cloud as CloudFilesystemContract;
 use Hybrid\Contracts\Filesystem\Factory as FilesystemFactory;
 use Hybrid\Contracts\Filesystem\Filesystem as FilesystemContract;
+use Hybrid\Filesystem\Contracts\Cloud as CloudFilesystemContract;
 use Hybrid\Http\File;
 use Hybrid\Http\Request;
 use Hybrid\Http\UploadedFile;
@@ -118,6 +118,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string|array $path
      * @param string|null  $content
+     *
      * @return $this
      */
     public function assertExists( $path, $content = null ) {
@@ -150,6 +151,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param string $path
      * @param int    $count
      * @param bool   $recursive
+     *
      * @return $this
      */
     public function assertCount( $path, $count, $recursive = false ) {
@@ -166,6 +168,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Assert that the given file or directory does not exist.
      *
      * @param string|array $path
+     *
      * @return $this
      */
     public function assertMissing( $path ) {
@@ -186,6 +189,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Assert that the given directory is empty.
      *
      * @param string $path
+     *
      * @return $this
      */
     public function assertDirectoryEmpty( $path ) {
@@ -211,6 +215,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Determine if a file or directory exists.
      *
      * @param string $path
+     *
      * @return bool
      */
     public function exists( $path ) {
@@ -221,6 +226,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Determine if a file or directory is missing.
      *
      * @param string $path
+     *
      * @return bool
      */
     public function missing( $path ) {
@@ -231,6 +237,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Determine if a file exists.
      *
      * @param string $path
+     *
      * @return bool
      */
     public function fileExists( $path ) {
@@ -241,6 +248,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Determine if a file is missing.
      *
      * @param string $path
+     *
      * @return bool
      */
     public function fileMissing( $path ) {
@@ -251,6 +259,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Determine if a directory exists.
      *
      * @param string $path
+     *
      * @return bool
      */
     public function directoryExists( $path ) {
@@ -261,6 +270,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Determine if a directory is missing.
      *
      * @param string $path
+     *
      * @return bool
      */
     public function directoryMissing( $path ) {
@@ -271,6 +281,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the full path to the file that exists at the given relative path.
      *
      * @param string $path
+     *
      * @return string
      */
     public function path( $path ) {
@@ -281,6 +292,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the contents of a file.
      *
      * @param string $path
+     *
      * @return string|null
      */
     public function get( $path ) {
@@ -300,6 +312,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string $path
      * @param int    $flags
+     *
      * @return array|null
      */
     public function json( $path, $flags = 0 ) {
@@ -314,7 +327,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param string      $path
      * @param string|null $name
      * @param string|null $disposition
+     *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
+     *
      * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function response( $path, $name = null, array $headers = [], $disposition = 'inline' ) {
@@ -349,7 +364,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string      $path
      * @param string|null $name
+     *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
+     *
      * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function serve( Request $request, $path, $name = null, array $headers = [] ) {
@@ -363,7 +380,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string      $path
      * @param string|null $name
+     *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
+     *
      * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function download( $path, $name = null, array $headers = [] ) {
@@ -374,6 +393,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Convert the string to ASCII characters that are equivalent to the given name.
      *
      * @param string $name
+     *
      * @return string
      */
     protected function fallbackName( $name ) {
@@ -388,6 +408,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param string                                                                                        $path
      * @param \Psr\Http\Message\StreamInterface|\Hybrid\Http\File|\Hybrid\Http\UploadedFile|string|resource $contents
      * @param mixed                                                                                         $options
+     *
      * @return string|bool
      */
     public function put( $path, $contents, $options = [] ) {
@@ -431,6 +452,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param \Hybrid\Http\File|\Hybrid\Http\UploadedFile|string            $path
      * @param \Hybrid\Http\File|\Hybrid\Http\UploadedFile|string|array|null $file
      * @param mixed                                                         $options
+     *
      * @return string|false
      */
     public function putFile( $path, $file = null, $options = [] ) {
@@ -450,6 +472,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param \Hybrid\Http\File|\Hybrid\Http\UploadedFile|string|array|null $file
      * @param string|array|null                                             $name
      * @param mixed                                                         $options
+     *
      * @return string|false
      */
     public function putFileAs( $path, $file, $name = null, $options = [] ) {
@@ -477,6 +500,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the visibility for the given path.
      *
      * @param string $path
+     *
      * @return string
      */
     public function getVisibility( $path ) {
@@ -492,6 +516,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string $path
      * @param string $visibility
+     *
      * @return bool
      */
     public function setVisibility( $path, $visibility ) {
@@ -516,6 +541,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param string $path
      * @param string $data
      * @param string $separator
+     *
      * @return bool
      */
     public function prepend( $path, $data, $separator = PHP_EOL ) {
@@ -532,6 +558,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * @param string $path
      * @param string $data
      * @param string $separator
+     *
      * @return bool
      */
     public function append( $path, $data, $separator = PHP_EOL ) {
@@ -546,6 +573,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Delete the file at a given path.
      *
      * @param string|array $paths
+     *
      * @return bool
      */
     public function delete( $paths ) {
@@ -575,6 +603,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string $from
      * @param string $to
+     *
      * @return bool
      */
     public function copy( $from, $to ) {
@@ -598,6 +627,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string $from
      * @param string $to
+     *
      * @return bool
      */
     public function move( $from, $to ) {
@@ -672,6 +702,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the file size of a given file.
      *
      * @param string $path
+     *
      * @return int
      */
     public function size( $path ) {
@@ -682,6 +713,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the checksum for a file.
      *
      * @return string|false
+     *
      * @throws \League\Flysystem\UnableToProvideChecksum
      */
     public function checksum( string $path, array $options = [] ) {
@@ -702,7 +734,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the mime-type of a given file.
      *
      * @param string $path
+     *
      * @return string|false
+     *
      * @throws \League\Flysystem\UnableToRetrieveMetadata
      */
     public function mimeType( $path ) {
@@ -723,6 +757,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the file's last modification time.
      *
      * @param string $path
+     *
      * @return int
      */
     public function lastModified( $path ) {
@@ -767,7 +802,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the URL for the file at the given path.
      *
      * @param string $path
+     *
      * @return string
+     *
      * @throws \RuntimeException
      */
     public function url( $path ) {
@@ -800,6 +837,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the URL for the file at the given path.
      *
      * @param string $path
+     *
      * @return string
      */
     protected function getFtpUrl( $path ) {
@@ -812,6 +850,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get the URL for the file at the given path.
      *
      * @param string $path
+     *
      * @return string
      */
     protected function getLocalUrl( $path ) {
@@ -857,7 +896,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
+     *
      * @return string
+     *
      * @throws \RuntimeException
      */
     public function temporaryUrl( $path, $expiration, array $options = [] ) {
@@ -879,7 +920,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string             $path
      * @param \DateTimeInterface $expiration
+     *
      * @return array
+     *
      * @throws \RuntimeException
      */
     public function temporaryUploadUrl( $path, $expiration, array $options = [] ) {
@@ -901,6 +944,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string $url
      * @param string $path
+     *
      * @return string
      */
     protected function concatPathToUrl( $url, $path ) {
@@ -912,6 +956,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param \Psr\Http\Message\UriInterface $uri
      * @param string                         $url
+     *
      * @return \Psr\Http\Message\UriInterface
      */
     protected function replaceBaseUrl( $uri, $url ) {
@@ -928,6 +973,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string|null $directory
      * @param bool        $recursive
+     *
      * @return array<string>
      */
     public function files( $directory = null, $recursive = false ) {
@@ -942,6 +988,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get all of the files from the given directory (recursive).
      *
      * @param string|null $directory
+     *
      * @return array<string>
      */
     public function allFiles( $directory = null ) {
@@ -953,6 +1000,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string|null $directory
      * @param bool        $recursive
+     *
      * @return array<string>
      */
     public function directories( $directory = null, $recursive = false ) {
@@ -966,6 +1014,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Get all the directories within a given directory (recursive).
      *
      * @param string|null $directory
+     *
      * @return array<string>
      */
     public function allDirectories( $directory = null ) {
@@ -976,6 +1025,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Create a directory.
      *
      * @param string $path
+     *
      * @return bool
      */
     public function makeDirectory( $path ) {
@@ -998,6 +1048,7 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Recursively delete a directory.
      *
      * @param string $directory
+     *
      * @return bool
      */
     public function deleteDirectory( $directory ) {
@@ -1047,7 +1098,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Parse the given visibility value.
      *
      * @param string|null $visibility
+     *
      * @return string|null
+     *
      * @throws \InvalidArgumentException
      */
     protected function parseVisibility( $visibility ) {
@@ -1100,7 +1153,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      * Report the exception.
      *
      * @param \Throwable $exception
+     *
      * @return void
+     *
      * @throws \Throwable
      */
     protected function report( $exception ) {
@@ -1121,7 +1176,9 @@ class FilesystemAdapter implements CloudFilesystemContract {
      *
      * @param string $method
      * @param array  $parameters
+     *
      * @return mixed
+     *
      * @throws \BadMethodCallException
      */
     public function __call( $method, $parameters ) {
